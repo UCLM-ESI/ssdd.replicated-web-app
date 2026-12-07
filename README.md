@@ -181,6 +181,29 @@ flask_app-app-1
 flask_app-app-2
 ```
 
+You can watch Docker's embedded DNS (`127.0.0.11`, present in every container) doing the work described in step 3. Ask it for `app` from inside any container of the project, a few times in a row:
+
+```console
+~/flask_app$ docker compose exec app nslookup -type=a app.
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Non-authoritative answer:
+Name:	app
+Address: 172.18.0.3
+Name:	app
+Address: 172.18.0.2
+
+~/flask_app$ docker compose exec app nslookup -type=a app.
+...
+Name:	app
+Address: 172.18.0.2
+Name:	app
+Address: 172.18.0.3
+```
+
+One name, one address per replica, and the order changes between queries (DNS round-robin). The trailing dot in `app.` makes the name absolute; without it `nslookup` may append the host's search domain (e.g. `app.uclm.es`) and answer `NXDOMAIN`. The `nginx` image has no `nslookup`, but `docker compose exec nginx getent ahostsv4 app` shows the same list from the load balancer's point of view.
+
 Try `--scale app=5` and run `docker compose ps` again: five replicas, and neither `nginx.conf` nor `docker-compose.yml` has to be touched. There is a catch, though — one worth checking by hand:
 
 ```console
